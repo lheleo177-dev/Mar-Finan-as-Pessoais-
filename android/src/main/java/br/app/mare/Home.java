@@ -38,21 +38,92 @@ public class Home extends Activity {
  void page(){root=box(false);root.setBackgroundColor(BG);setContentView(root);ViewCompat.setOnApplyWindowInsetsListener(root,(v,i)->{Insets a=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.ime());v.setPadding(a.left,a.top,a.right,a.bottom);return i;});scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body=box(false);pad(body,20);scroll.addView(body);}
  void brand(){LinearLayout r=box(true);r.setGravity(Gravity.CENTER_VERTICAL);body.addView(r);ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.mare);r.addView(icon,dp(46),dp(46));text(r,"  maré.",28,WHITE,true);}
  EditText field(LinearLayout p,String hint,String value,int type){EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setHint(hint);e.setText(value);e.setTextColor(WHITE);e.setHintTextColor(MUTED);p.addView(e);return e;}
- void login(){page();gap(body,36);brand();gap(body,36);text(body,"Suas finanças",35,WHITE,true);text(body,"em boas mãos.",35,MINT,true);gap(body,16);text(body,"Entre com sua conta do Maré.",16,MUTED,false);LinearLayout c=card(body);EditText mail=field(c,"E-mail","",33),pass=field(c,"Senha","",129);gap(c,18);
+ void login(){page();gap(body,36);brand();gap(body,36);text(body,"Acessar minha conta",32,WHITE,true);gap(body,8);text(body,"Use o mesmo e-mail e senha do site.",16,MUTED,false);LinearLayout c=card(body);EditText mail=field(c,"E-mail","",33),pass=field(c,"Senha","",129);gap(c,18);
  button(c,"Entrar",()->{String m=mail.getText().toString().trim(),p=pass.getText().toString();job(()->{cloud.auth("password",new JSONObject().put("email",m).put("password",p));data=cloud.load();demo=false;},this::draw);},true);gap(body,14);button(body,"Explorar demonstração",()->{demo=true;month=YearMonth.now();data=new JSONObject();try{data.put("bills",new JSONArray().put(new JSONObject().put("id","sample").put("name","Cartão de exemplo").put("category","Cartão").put("due",month+"-15").put("amount",320).put("paid",false)));}catch(Exception ignored){}draw();},false);}
  JSONArray list(String key){JSONArray a=data.optJSONArray(key);return a==null?new JSONArray():a;}
  String money(double v){return NumberFormat.getCurrencyInstance(br).format(v);}
  boolean reserve(JSONObject a){return Arrays.asList("reserve","crypto").contains(a.optString("type"))||a.optString("name").toLowerCase(br).contains("caixinha");}
  List<JSONObject> items(String key){List<JSONObject> result=new ArrayList<>();JSONArray a=list(key);for(int i=0;i<a.length();i++){JSONObject e=a.optJSONObject(i);if(e!=null&&(key.equals("assets")||e.optString(key.equals("income")?"date":"due").startsWith(month.toString())))result.add(e);}result.sort(Comparator.comparing(e->e.optString("due",e.optString("date"))));return result;}
  String date(String iso){try{return LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));}catch(Exception e){return iso;}}
- void draw(){page();brand();gap(body,20);text(body,demo?"DEMONSTRAÇÃO":month.format(DateTimeFormatter.ofPattern("MMMM yyyy",br)).toUpperCase(br),13,MINT,true);text(body,TABS[tab],32,WHITE,true);gap(body,10);
- if(tab==0){double cash=0,res=0,due=0,paid=0;for(JSONObject a:items("assets")){if(reserve(a))res+=a.optDouble("value",0);else cash+=a.optDouble("value",0);}for(JSONObject b:items("bills")){if(b.optBoolean("paid"))paid+=b.optDouble("amount",0);else due+=b.optDouble("amount",0);}
- LinearLayout hero=card(body);GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff126159,0xff104048});g.setCornerRadius(dp(24));hero.setBackground(g);text(hero,"Saldo disponível",16,WHITE,false);text(hero,money(cash),34,WHITE,true);gap(hero,18);text(hero,"Em reserva   "+money(res),16,MINT,true);
- LinearLayout c=card(body);text(c,"Faturas do mês",19,WHITE,true);gap(c,10);text(c,"Pendentes   "+money(due),18,0xffffcd82,true);text(c,"Pagas   "+money(paid),16,MUTED,false);gap(body,18);button(body,"Notificações do cartão",this::alerts,false);gap(body,8);button(body,"Atualizar painel",this::reload,false);gap(body,8);button(body,demo?"Sair da demonstração":"Sair da conta",()->{if(!demo)cloud.logout();demo=false;data=new JSONObject();tab=0;login();},false);
- }else{String key=tab==1?"bills":tab==2?"income":"assets";button(body,tab==1?"+ Nova fatura":tab==2?"+ Nova receita":"+ Adicionar saldo",()->edit(key,null),true);if(tab<3){gap(body,8);button(body,"Escolher mês",()->new DatePickerDialog(this,(v,y,m,d)->{month=YearMonth.of(y,m+1);draw();},month.getYear(),month.getMonthValue()-1,1).show(),false);}
- List<JSONObject> entries=items(key);if(entries.isEmpty())text(card(body),"Nenhum registro neste período.",16,MUTED,false);
- for(JSONObject e:entries){LinearLayout row=card(body);text(row,e.optString("name"),18,WHITE,true);text(row,money(e.optDouble(tab==3?"value":"amount",0)),22,MINT,true);String detail=tab==1?(e.optBoolean("paid")?"Paga":"Pendente")+" · "+date(e.optString("due")):tab==2?date(e.optString("date")):reserve(e)?"Reserva":"Disponível";text(row,detail,14,MUTED,false);row.setOnClickListener(v->{if(!busy)details(key,e);});}}
- BottomNavigationView nav=new BottomNavigationView(this);nav.setBackgroundColor(PANEL);int[] icons={android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_agenda,android.R.drawable.ic_input_add,android.R.drawable.ic_menu_manage};for(int i=0;i<4;i++)nav.getMenu().add(0,i+1,i,TABS[i]).setIcon(icons[i]);nav.setLabelVisibilityMode(1);android.content.res.ColorStateList tint=new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{MINT,MUTED});nav.setItemIconTintList(tint);nav.setItemTextColor(tint);nav.setSelectedItemId(tab+1);nav.setOnItemSelectedListener(item->{if(!busy){tab=item.getItemId()-1;draw();}return true;});root.addView(nav);}
+
+ void divide(LinearLayout column){
+  View line=new View(this);line.setBackgroundColor(0x337ba9a2);column.addView(line,-1,dp(1));
+ }
+ void weight(View view){view.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));}
+ void toolsMenu(){
+  String[] labels={"Notificações do cartão","Atualizar painel",demo?"Sair da demonstração":"Sair da conta"};
+  new AlertDialog.Builder(this).setTitle("Minha conta").setItems(labels,(d,index)->{
+   if(index==0)alerts();else if(index==1)reload();else{if(!demo)cloud.logout();demo=false;data=new JSONObject();tab=0;login();}
+  }).show();
+ }
+ void period(){
+  new DatePickerDialog(this,(v,y,m,d)->{month=YearMonth.of(y,m+1);draw();},month.getYear(),month.getMonthValue()-1,1).show();
+ }
+ void balanceCard(double cash,double reserve){
+  FrameLayout frame=new FrameLayout(this);
+  surface(frame,0xffc5eee0,22);frame.setClipToOutline(true);body.addView(frame);
+  View engraving=new View(this){
+   final android.graphics.Paint pen=new android.graphics.Paint(1);
+   protected void onDraw(android.graphics.Canvas canvas){
+    pen.setColor(0x30588976);pen.setStyle(android.graphics.Paint.Style.STROKE);pen.setStrokeWidth(dp(1));
+    for(int i=0;i<18;i++){
+     android.graphics.Path wave=new android.graphics.Path();float x=getWidth()-dp(99)+dp(i*4);
+     wave.moveTo(x,-dp(30));wave.cubicTo(x+dp(60),dp(55),x-dp(66),dp(105),x+dp(20),getHeight()+dp(18));canvas.drawPath(wave,pen);
+    }
+   }
+  };frame.addView(engraving,new FrameLayout.LayoutParams(-1,-1));
+  LinearLayout content=box(false);pad(content,22);frame.addView(content);
+  text(content,"Saldo disponível",15,0xff24584e,true);
+  TextView amount=text(content,money(cash),36,0xff103f38,true);amount.setLetterSpacing(-0.04f);
+  gap(content,20);divide(content);gap(content,12);
+  text(content,"Em reserva",13,0xff24584e,false);text(content,money(reserve),21,0xff103f38,true);
+ }
+ void meter(double paid,double due){
+  LinearLayout c=card(body);text(c,"Faturas do mês",19,WHITE,true);gap(c,14);
+  LinearLayout pair=box(true);c.addView(pair);
+  for(int i=0;i<2;i++){LinearLayout group=box(false);pair.addView(group);weight(group);
+   text(group,i==0?"A pagar":"Pago",14,MUTED,false);text(group,money(i==0?due:paid),20,i==0?0xffffd299:MINT,true);}
+  gap(c,16);ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+  bar.setMax(1000);bar.setProgress(paid+due>0?(int)Math.round(1000*paid/(paid+due)):0);
+  bar.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff45605c));
+  bar.setContentDescription("Proporção paga das faturas do mês");c.addView(bar,-1,dp(8));
+ }
+ void entryRow(LinearLayout group,String key,JSONObject e){
+  boolean bill=key.equals("bills"),asset=key.equals("assets"),paid=e.optBoolean("paid");
+  LinearLayout row=box(true);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(15),0,dp(15));group.addView(row);
+  LinearLayout copy=box(false);row.addView(copy);weight(copy);
+  text(copy,e.optString("name"),16,WHITE,true);
+  String detail=bill?(paid?"Paga":"Pendente")+" · "+date(e.optString("due")):asset?(reserve(e)?"Reserva":"Disponível"):date(e.optString("date"));
+  text(copy,detail,13,bill&&!paid?0xffebc99a:MUTED,false);
+  TextView value=text(row,money(e.optDouble(asset?"value":"amount",0)),17,asset||!bill?MINT:WHITE,true);value.setPadding(dp(8),0,0,0);
+  View.OnClickListener open=v->{if(!busy)details(key,e);};row.setOnClickListener(open);copy.setOnClickListener(open);
+ }
+ void draw(){
+  page();LinearLayout header=box(true);header.setGravity(Gravity.CENTER_VERTICAL);body.addView(header);
+  LinearLayout logo=box(true);header.addView(logo);weight(logo);logo.setGravity(Gravity.CENTER_VERTICAL);
+  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mare);logo.addView(mark,dp(38),dp(38));text(logo,"  maré.",24,WHITE,true);
+  button(header,"Conta",this::toolsMenu,false);gap(body,22);
+  text(body,demo?"Demonstração · "+month.format(DateTimeFormatter.ofPattern("MMMM yyyy",br)):month.format(DateTimeFormatter.ofPattern("MMMM yyyy",br)),14,MINT,true);
+  TextView heading=text(body,TABS[tab],34,WHITE,true);heading.setLetterSpacing(-0.035f);gap(body,16);
+  if(tab==0){
+   double cash=0,res=0,due=0,paid=0;
+   for(JSONObject item:items("assets")){if(reserve(item))res+=item.optDouble("value",0);else cash+=item.optDouble("value",0);}
+   List<JSONObject> pending=new ArrayList<>();
+   for(JSONObject item:items("bills")){if(item.optBoolean("paid"))paid+=item.optDouble("amount",0);else{due+=item.optDouble("amount",0);pending.add(item);}}
+   balanceCard(cash,res);meter(paid,due);gap(body,22);text(body,"Vencimentos pendentes",20,WHITE,true);
+   LinearLayout list=card(body);if(pending.isEmpty())text(list,"Nenhuma fatura pendente neste mês.",15,MUTED,false);
+   for(int i=0;i<Math.min(3,pending.size());i++){if(i>0)divide(list);entryRow(list,"bills",pending.get(i));}
+  }else{
+   String key=tab==1?"bills":tab==2?"income":"assets";List<JSONObject> entries=items(key);double sum=0;
+   for(JSONObject item:entries)sum+=item.optDouble(tab==3?"value":"amount",0);
+   LinearLayout summary=card(body);text(summary,tab==3?"Patrimônio total":tab==2?"Receitas do mês":"Total das faturas",14,MUTED,false);text(summary,money(sum),30,WHITE,true);
+   gap(body,14);LinearLayout actions=box(true);body.addView(actions);Button add=button(actions,tab==1?"+ Nova fatura":tab==2?"+ Receita":"+ Saldo",()->edit(key,null),true);weight(add);
+   if(tab<3){actions.addView(new View(this),dp(8),1);button(actions,"Alterar mês",this::period,false);}
+   gap(body,20);text(body,tab==3?"Saldos cadastrados":"Lançamentos",20,WHITE,true);LinearLayout ledger=card(body);
+   if(entries.isEmpty())text(ledger,"Nenhum registro neste período.",16,MUTED,false);
+   for(int i=0;i<entries.size();i++){if(i>0)divide(ledger);entryRow(ledger,key,entries.get(i));}
+  }
+ BottomNavigationView nav=new BottomNavigationView(this);nav.setBackgroundColor(PANEL);int[] icons={R.drawable.nav_summary,R.drawable.nav_bills,R.drawable.nav_income,R.drawable.nav_assets};for(int i=0;i<4;i++)nav.getMenu().add(0,i+1,i,TABS[i]).setIcon(icons[i]);nav.setLabelVisibilityMode(1);android.content.res.ColorStateList tint=new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{MINT,MUTED});nav.setItemIconTintList(tint);nav.setItemTextColor(tint);nav.setSelectedItemId(tab+1);nav.setOnItemSelectedListener(item->{if(!busy){tab=item.getItemId()-1;draw();}return true;});root.addView(nav);}
  void reload(){if(!demo)job(()->{cloud.refresh();data=cloud.load();},this::draw);else draw();}
  void details(String key,JSONObject e){StringBuilder msg=new StringBuilder(money(e.optDouble(key.equals("assets")?"value":"amount",0)));
  JSONObject info=e.optJSONObject("invoiceDetails");JSONArray tx=info==null?null:info.optJSONArray("transactions");if(tx!=null)for(int i=0;i<tx.length();i++){JSONObject t=tx.optJSONObject(i);if(t!=null)msg.append("\n").append(t.optString("date")).append(" · ").append(t.optString("description")).append(" · ").append(money(t.optDouble("amount",0)));}
