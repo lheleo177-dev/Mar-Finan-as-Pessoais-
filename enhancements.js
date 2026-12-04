@@ -3,8 +3,9 @@ const baseAssetsRender = renderAssets;
 renderAssets = function () {
   baseAssetsRender();
   const assets = data.assets || [];
-  const reserve = assets.filter(a => a.type === 'reserve' || a.type === 'crypto').reduce((sum, a) => sum + Number(a.value || 0), 0);
-  const available = assets.filter(a => a.type !== 'reserve' && a.type !== 'crypto').reduce((sum, a) => sum + Number(a.value || 0), 0);
+  const isReserve = a => a.type === 'reserve' || a.type === 'crypto' || /caixinha/i.test(a.name || '');
+  const reserve = assets.filter(isReserve).reduce((sum, a) => sum + Number(a.value || 0), 0);
+  const available = assets.filter(a => !isReserve(a)).reduce((sum, a) => sum + Number(a.value || 0), 0);
   for (const [id, value] of [['reserve-value', reserve], ['asset-reserve-total', reserve], ['asset-available-total', available], ['balance-value', available]]) {
     const element = document.getElementById(id);
     if (element) element.textContent = BRL.format(value);
