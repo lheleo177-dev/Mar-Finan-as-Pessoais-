@@ -1,89 +1,69 @@
 package br.app.mare;
-
 import android.app.*;
+import android.os.*;
 import android.content.*;
-import android.net.Uri;
-import android.os.Bundle;
 import android.provider.Settings;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
 import android.view.*;
-import android.webkit.*;
 import android.widget.*;
 import org.json.*;
+import java.util.*;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.text.NumberFormat;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import androidx.core.view.*;
+import androidx.core.graphics.Insets;
 
 public class Home extends Activity {
- private static final String SITE="https://financiaa-revista4.vercel.app";
- private WebView dashboard;
- private ValueCallback<Uri[]> selectedFiles;
- private boolean trusted(Uri uri) {
-  return uri!=null && SITE.equals(uri.getScheme()+"://"+uri.getEncodedAuthority());
- }
- @Override public void onCreate(Bundle state) {
-  super.onCreate(state);
-  getWindow().setStatusBarColor(0xff061f23);
-  getWindow().setNavigationBarColor(0xff061f23);
-  LinearLayout layout=new LinearLayout(this);
-  layout.setOrientation(LinearLayout.VERTICAL);
-  dashboard=new WebView(this);
-  layout.addView(dashboard,new LinearLayout.LayoutParams(-1,0,1));
-  Button capture=new Button(this);
-  capture.setText("Notificações do cartão");
-  capture.setAllCaps(false);capture.setTextColor(0xff88f2d6);capture.setBackgroundColor(0xff061f23);
-  capture.setOnClickListener(v->notificationMenu());
-  layout.addView(capture);setContentView(layout);
-  WebSettings settings=dashboard.getSettings();
-  settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
-  settings.setAllowFileAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-  dashboard.setWebViewClient(new WebViewClient(){
-   @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
-    Uri uri=req.getUrl();
-    if(trusted(uri))return false;
-    if(req.isForMainFrame() && req.hasGesture() && "https".equals(uri.getScheme()))external(uri);
-    return true;
-   }
-   @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
-    if(req.isForMainFrame())new AlertDialog.Builder(Home.this).setMessage("O painel precisa de conexão com a internet.").setPositiveButton("Tentar novamente",(d,w)->dashboard.loadUrl(SITE)).setNegativeButton("Fechar",null).show();
-   }
-  });
-  dashboard.setWebChromeClient(new WebChromeClient(){
-   @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
-    if(selectedFiles!=null)selectedFiles.onReceiveValue(null);
-    selectedFiles=cb;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
-    try{startActivityForResult(i,11);}catch(ActivityNotFoundException ex){cb.onReceiveValue(null);selectedFiles=null;}
-    return true;
-   }
-  });
-  dashboard.setDownloadListener((url,ua,desc,mime,size)->{Uri uri=Uri.parse(url);if("https".equals(uri.getScheme()))external(uri);});
-  dashboard.loadUrl(SITE);
- }
- private void external(Uri uri){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException ignored){}}
- @Override protected void onActivityResult(int code,int result,Intent i){
-  super.onActivityResult(code,result,i);
-  if(code!=11 || selectedFiles==null)return;
-  java.util.ArrayList<Uri> files=new java.util.ArrayList<>();
-  if(result==RESULT_OK && i!=null){
-   if(i.getClipData()!=null)for(int n=0;n<i.getClipData().getItemCount();n++)files.add(i.getClipData().getItemAt(n).getUri());
-   else if(i.getData()!=null)files.add(i.getData());
-  }
-  selectedFiles.onReceiveValue(files.isEmpty()?null:files.toArray(new Uri[0]));selectedFiles=null;
- }
- private void notificationMenu(){
-  SharedPreferences prefs=getSharedPreferences("mare",0);
-  boolean allowed=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Listener.class));
-  boolean active=prefs.getBoolean("enabled",false)&&allowed;
-  new AlertDialog.Builder(this).setTitle("Notificações do cartão")
-   .setMessage((active?"Captura do Nubank ativa.":"Captura do Nubank pausada.")+" Registros locais: "+getSharedPreferences("events",0).getAll().size())
-   .setPositiveButton(active?"Pausar":"Ativar",(dialog,w)->{prefs.edit().putBoolean("enabled",!active).apply();if(!active&&!allowed)startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));})
-   .setNeutralButton("Sincronizar", (dialog,w)->sync())
-   .setNegativeButton("Fechar",null).show();
- }
- private void sync(){
-  if(dashboard.getUrl()==null||!trusted(Uri.parse(dashboard.getUrl())))return;
-  JSONArray records=new JSONArray();
-  try{for(Object raw:getSharedPreferences("events",0).getAll().values())records.put(new JSONObject((String)raw));}
-  catch(JSONException ex){Toast.makeText(this,"Falha ao ler os registros.",Toast.LENGTH_LONG).show();return;}
-  // Only invoke the dashboard on its own origin, with user confirmation for the destination account.
-  dashboard.evaluateJavascript("if(location.origin==='"+SITE+"'){(async()=>{if(typeof currentUser==='undefined'||!currentUser){alert('Entre na sua conta Maré para sincronizar.');return}const rows="+records+";if(!rows.length){alert('Nenhum registro neste aparelho.');return}if(!confirm('Enviar '+rows.length+' registros para '+currentUser.email+'?'))return;const {error}=await supabaseClient.from('card_notification_records').upsert(rows.map(r=>({...r,user_id:currentUser.id})),{onConflict:'user_id,event_id',ignoreDuplicates:true});alert(error?'Falha ao sincronizar.':'Histórico sincronizado. Consulte Minhas faturas → Registros do Android.');})().catch(()=>alert('Falha na conexão.'))}",null);
- }
- @Override public void onBackPressed(){if(dashboard.canGoBack())dashboard.goBack();else super.onBackPressed();}
+ static final int BG=0xff081e23,PANEL=0xff123239,WHITE=0xffecfaf4,MINT=0xff72e5c4,MUTED=0xffacc8c4;
+ static final String[] TABS={"Resumo","Faturas","Receitas","Patrimônio"};
+ final Locale br=new Locale("pt","BR");
+ final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
+ Cloud cloud; JSONObject data=new JSONObject(); boolean demo,busy; int tab=0; YearMonth month=YearMonth.now();
+ LinearLayout root,body; ScrollView scroll;
+ interface Task{void run() throws Exception;}
+ @Override public void onCreate(Bundle b){super.onCreate(b);login();try{cloud=new Cloud(this);if(cloud.prefs.contains("refresh"))job(()->{cloud.refresh();data=cloud.load();},this::draw);}catch(Exception e){notice("Não foi possível abrir a sessão segura.");}}
+ void notice(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
+ void job(Task task,Runnable done){if(busy)return;busy=true;ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setIndeterminate(true);root.addView(bar,0);worker.execute(()->{try{task.run();runOnUiThread(()->{busy=false;if(bar.getParent()!=null)((ViewGroup)bar.getParent()).removeView(bar);done.run();});}catch(Exception ex){runOnUiThread(()->{busy=false;if(bar.getParent()!=null)((ViewGroup)bar.getParent()).removeView(bar);new AlertDialog.Builder(this).setTitle("Não foi possível concluir").setMessage(ex.getMessage()).setPositiveButton("Fechar",null).show();});}});}
+ int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+ LinearLayout box(boolean horizontal){LinearLayout l=new LinearLayout(this);l.setOrientation(horizontal?0:1);return l;}
+ void pad(View v,int n){v.setPadding(dp(n),dp(n),dp(n),dp(n));}
+ void surface(View v,int c,int radius){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(radius));v.setBackground(d);}
+ TextView text(LinearLayout parent,String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.create("sans-serif-medium",0));parent.addView(t);return t;}
+ void gap(LinearLayout p,int size){p.addView(new View(this),1,dp(size));}
+ Button button(LinearLayout p,String s,Runnable action,boolean accent){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(accent?BG:MINT);surface(b,accent?MINT:PANEL,14);b.setOnClickListener(v->{if(!busy)action.run();});p.addView(b);return b;}
+ LinearLayout card(LinearLayout p){gap(p,10);LinearLayout c=box(false);pad(c,18);surface(c,PANEL,20);p.addView(c);return c;}
+ void page(){root=box(false);root.setBackgroundColor(BG);setContentView(root);ViewCompat.setOnApplyWindowInsetsListener(root,(v,i)->{Insets a=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.ime());v.setPadding(a.left,a.top,a.right,a.bottom);return i;});scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body=box(false);pad(body,20);scroll.addView(body);}
+ void brand(){LinearLayout r=box(true);r.setGravity(Gravity.CENTER_VERTICAL);body.addView(r);ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.mare);r.addView(icon,dp(46),dp(46));text(r,"  maré.",28,WHITE,true);}
+ EditText field(LinearLayout p,String hint,String value,int type){EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setHint(hint);e.setText(value);e.setTextColor(WHITE);e.setHintTextColor(MUTED);p.addView(e);return e;}
+ void login(){page();gap(body,36);brand();gap(body,36);text(body,"Suas finanças",35,WHITE,true);text(body,"em boas mãos.",35,MINT,true);gap(body,16);text(body,"Entre com sua conta do Maré.",16,MUTED,false);LinearLayout c=card(body);EditText mail=field(c,"E-mail","",33),pass=field(c,"Senha","",129);gap(c,18);
+ button(c,"Entrar",()->{String m=mail.getText().toString().trim(),p=pass.getText().toString();job(()->{cloud.auth("password",new JSONObject().put("email",m).put("password",p));data=cloud.load();demo=false;},this::draw);},true);gap(body,14);button(body,"Explorar demonstração",()->{demo=true;month=YearMonth.now();data=new JSONObject();try{data.put("bills",new JSONArray().put(new JSONObject().put("id","sample").put("name","Cartão de exemplo").put("category","Cartão").put("due",month+"-15").put("amount",320).put("paid",false)));}catch(Exception ignored){}draw();},false);}
+ JSONArray list(String key){JSONArray a=data.optJSONArray(key);return a==null?new JSONArray():a;}
+ String money(double v){return NumberFormat.getCurrencyInstance(br).format(v);}
+ boolean reserve(JSONObject a){return Arrays.asList("reserve","crypto").contains(a.optString("type"))||a.optString("name").toLowerCase(br).contains("caixinha");}
+ List<JSONObject> items(String key){List<JSONObject> result=new ArrayList<>();JSONArray a=list(key);for(int i=0;i<a.length();i++){JSONObject e=a.optJSONObject(i);if(e!=null&&(key.equals("assets")||e.optString(key.equals("income")?"date":"due").startsWith(month.toString())))result.add(e);}result.sort(Comparator.comparing(e->e.optString("due",e.optString("date"))));return result;}
+ String date(String iso){try{return LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));}catch(Exception e){return iso;}}
+ void draw(){page();brand();gap(body,20);text(body,demo?"DEMONSTRAÇÃO":month.format(DateTimeFormatter.ofPattern("MMMM yyyy",br)).toUpperCase(br),13,MINT,true);text(body,TABS[tab],32,WHITE,true);gap(body,10);
+ if(tab==0){double cash=0,res=0,due=0,paid=0;for(JSONObject a:items("assets")){if(reserve(a))res+=a.optDouble("value",0);else cash+=a.optDouble("value",0);}for(JSONObject b:items("bills")){if(b.optBoolean("paid"))paid+=b.optDouble("amount",0);else due+=b.optDouble("amount",0);}
+ LinearLayout hero=card(body);GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff126159,0xff104048});g.setCornerRadius(dp(24));hero.setBackground(g);text(hero,"Saldo disponível",16,WHITE,false);text(hero,money(cash),34,WHITE,true);gap(hero,18);text(hero,"Em reserva   "+money(res),16,MINT,true);
+ LinearLayout c=card(body);text(c,"Faturas do mês",19,WHITE,true);gap(c,10);text(c,"Pendentes   "+money(due),18,0xffffcd82,true);text(c,"Pagas   "+money(paid),16,MUTED,false);gap(body,18);button(body,"Notificações do cartão",this::alerts,false);gap(body,8);button(body,"Atualizar painel",this::reload,false);gap(body,8);button(body,demo?"Sair da demonstração":"Sair da conta",()->{if(!demo)cloud.logout();demo=false;data=new JSONObject();tab=0;login();},false);
+ }else{String key=tab==1?"bills":tab==2?"income":"assets";button(body,tab==1?"+ Nova fatura":tab==2?"+ Nova receita":"+ Adicionar saldo",()->edit(key,null),true);if(tab<3){gap(body,8);button(body,"Escolher mês",()->new DatePickerDialog(this,(v,y,m,d)->{month=YearMonth.of(y,m+1);draw();},month.getYear(),month.getMonthValue()-1,1).show(),false);}
+ List<JSONObject> entries=items(key);if(entries.isEmpty())text(card(body),"Nenhum registro neste período.",16,MUTED,false);
+ for(JSONObject e:entries){LinearLayout row=card(body);text(row,e.optString("name"),18,WHITE,true);text(row,money(e.optDouble(tab==3?"value":"amount",0)),22,MINT,true);String detail=tab==1?(e.optBoolean("paid")?"Paga":"Pendente")+" · "+date(e.optString("due")):tab==2?date(e.optString("date")):reserve(e)?"Reserva":"Disponível";text(row,detail,14,MUTED,false);row.setOnClickListener(v->{if(!busy)details(key,e);});}}
+ BottomNavigationView nav=new BottomNavigationView(this);nav.setBackgroundColor(PANEL);int[] icons={android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_agenda,android.R.drawable.ic_input_add,android.R.drawable.ic_menu_manage};for(int i=0;i<4;i++)nav.getMenu().add(0,i+1,i,TABS[i]).setIcon(icons[i]);nav.setLabelVisibilityMode(1);android.content.res.ColorStateList tint=new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{MINT,MUTED});nav.setItemIconTintList(tint);nav.setItemTextColor(tint);nav.setSelectedItemId(tab+1);nav.setOnItemSelectedListener(item->{if(!busy){tab=item.getItemId()-1;draw();}return true;});root.addView(nav);}
+ void reload(){if(!demo)job(()->{cloud.refresh();data=cloud.load();},this::draw);else draw();}
+ void details(String key,JSONObject e){StringBuilder msg=new StringBuilder(money(e.optDouble(key.equals("assets")?"value":"amount",0)));
+ JSONObject info=e.optJSONObject("invoiceDetails");JSONArray tx=info==null?null:info.optJSONArray("transactions");if(tx!=null)for(int i=0;i<tx.length();i++){JSONObject t=tx.optJSONObject(i);if(t!=null)msg.append("\n").append(t.optString("date")).append(" · ").append(t.optString("description")).append(" · ").append(money(t.optDouble("amount",0)));}
+ AlertDialog.Builder d=new AlertDialog.Builder(this).setTitle(e.optString("name")).setMessage(msg.toString()).setNegativeButton("Fechar",null).setNeutralButton("Editar",(a,b)->edit(key,e));
+ if(key.equals("bills")&&!e.optBoolean("paid"))d.setPositiveButton("Fatura paga",(a,b)->{try{JSONObject v=new JSONObject(e.toString()).put("paid",true);write(key,v);}catch(Exception ignored){}});d.show();}
+ void edit(String key,JSONObject original){boolean asset=key.equals("assets"),bill=key.equals("bills");LinearLayout form=box(false);pad(form,18);form.setBackgroundColor(PANEL);
+ EditText name=field(form,"Nome",original==null?"":original.optString("name"),1),value=field(form,"Valor em reais",original==null?"":original.optString(asset?"value":"amount"),8194);
+ String dateKey=bill?"due":"date";Button day=new Button(this);String initial=original==null?month.atDay(Math.min(LocalDate.now().getDayOfMonth(),month.lengthOfMonth())).toString():original.optString(dateKey);day.setText(initial);if(!asset){form.addView(day);day.setOnClickListener(v->{LocalDate d=LocalDate.parse(day.getText());new DatePickerDialog(this,(p,y,m,n)->day.setText(LocalDate.of(y,m+1,n).toString()),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth()).show();});}
+ String[] types=asset?new String[]{"Conta","Reserva","Investimento","Bitcoin"}:bill?new String[]{"Cartão","Casa","Serviços","Saúde","Transporte","Outros"}:new String[]{"Salário","Freelance","Investimentos","Outros"};String[] codes=asset?new String[]{"cash","reserve","investment","crypto"}:types;Spinner spin=new Spinner(this);spin.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,types));form.addView(spin);if(original!=null)spin.setSelection(Math.max(0,Arrays.asList(codes).indexOf(original.optString(asset?"type":bill?"category":"kind"))));EditText quantity=asset?field(form,"Quantidade de BTC (se aplicável)",original==null?"":original.optString("quantity",""),8194):null;
+ AlertDialog d=new AlertDialog.Builder(this).setTitle(original==null?"Novo registro":"Editar registro").setView(form).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();d.show();d.getButton(-1).setOnClickListener(b->{try{JSONObject v=original==null?new JSONObject().put("id",UUID.randomUUID().toString()):new JSONObject(original.toString());double amount=Double.parseDouble(value.getText().toString().replace(',','.'));String title=name.getText().toString().trim();if(title.isEmpty()||amount<0||(!asset&&amount==0))throw new Exception();v.put("name",title).put(asset?"value":"amount",amount).put(asset?"type":bill?"category":"kind",codes[spin.getSelectedItemPosition()]);if(!asset)v.put(dateKey,day.getText().toString());if(asset&&v.optString("type").equals("crypto"))v.put("quantity",Double.parseDouble(quantity.getText().toString().replace(',','.')));if(bill&&original==null)v.put("paid",false).put("recurrence","once");d.dismiss();write(key,v);}catch(Exception ex){notice("Confira o nome, o valor e a quantidade informada.");}});}
+ void write(String key,JSONObject entry){try{JSONObject copy=new JSONObject(data.toString());JSONArray a=copy.optJSONArray(key);if(a==null){a=new JSONArray();copy.put(key,a);}int i=0;while(i<a.length()&&!entry.optString("id").equals(a.getJSONObject(i).optString("id")))i++;a.put(i,entry);if(demo){data=copy;draw();return;}job(()->{cloud.refresh();cloud.save(copy);data=cloud.load();},this::draw);}catch(Exception ex){notice("Falha ao preparar o registro.");}}
+ void alerts(){if(demo){notice("Entre na conta para usar a captura.");return;}SharedPreferences prefs=getSharedPreferences("mare",0),events=getSharedPreferences("events",0);boolean allowed=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Listener.class)),active=prefs.getBoolean("enabled",false)&&allowed;
+ new AlertDialog.Builder(this).setTitle("Notificações Nubank").setMessage((active?"Captura ativa":"Captura pausada")+" · "+events.getAll().size()+" registros no aparelho").setPositiveButton(active?"Pausar":"Ativar",(d,w)->{prefs.edit().putBoolean("enabled",!active).apply();if(!active&&!allowed)startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}).setNeutralButton("Sincronizar",(d,w)->job(()->{cloud.refresh();JSONArray rows=new JSONArray();for(Object o:events.getAll().values())rows.put(new JSONObject((String)o).put("user_id",cloud.uid));if(rows.length()>0)cloud.request("POST","/rest/v1/card_notification_records?on_conflict=user_id,event_id",rows.toString(),"resolution=ignore-duplicates");},()->notice("Registros sincronizados."))).setNegativeButton("Fechar",null).show();}
 }
