@@ -26,5 +26,6 @@ final class Cloud {
  void refresh()throws Exception{auth("refresh_token",new JSONObject().put("refresh_token",prefs.getString("refresh","")));}
  void logout(){token="";uid="";prefs.edit().clear().commit();}
  JSONObject load()throws Exception{JSONArray rows=new JSONArray(request("GET","/rest/v1/personal_finance?user_id=eq."+uid+"&select=data",null,null));return rows.length()==0?new JSONObject():rows.getJSONObject(0).getJSONObject("data");}
+ void upload(String path,String mime,byte[] bytes)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(ROOT+"/storage/v1/object/finance-documents/"+Uri.encode(path,"/")).openConnection();try{c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestMethod("POST");c.setRequestProperty("apikey",KEY);c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type",mime);c.setDoOutput(true);c.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=c.getOutputStream()){out.write(bytes);}if(c.getResponseCode()/100!=2)throw new IOException("Falha no envio do comprovante.");}finally{c.disconnect();}}
  void save(JSONObject data)throws Exception{request("POST","/rest/v1/personal_finance?on_conflict=user_id",new JSONObject().put("user_id",uid).put("data",data).toString(),"resolution=merge-duplicates");}
 }
