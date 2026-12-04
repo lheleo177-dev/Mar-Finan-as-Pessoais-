@@ -73,3 +73,21 @@ loadCloudData = async function (user) {
   confirmPaymentFromEmail();
 };
 
+
+const alertsButton = document.createElement('button');
+alertsButton.type = 'button';
+alertsButton.className = 'secondary-btn';
+alertsButton.textContent = 'Registros do Android';
+alertsButton.onclick = async () => {
+  if (!currentUser) return;
+  const owner = currentUser.id;
+  const {data: records, error} = await supabaseClient.from('card_notification_records')
+    .select('bank,kind,amount_cents,observed_at').eq('user_id',owner)
+    .order('observed_at',{ascending:false}).limit(100);
+  if (currentUser?.id !== owner) return;
+  const body = error ? 'Falha ao carregar o histórico.' : records.length ?
+    records.map(record => '<p><strong>'+esc(record.bank)+' · '+esc(record.kind)+'</strong> · '+BRL.format(record.amount_cents/100)+'<br>'+esc(new Date(record.observed_at).toLocaleString('pt-BR'))+'</p>').join('') :
+    'Nenhum registro sincronizado. No aplicativo Android, toque em Sincronizar registros com minha conta.';
+  showModal('Registros do Android','<div style="max-height:60vh;overflow:auto">'+body+'</div>');
+};
+document.querySelector('#bills-view .page-intro')?.append(alertsButton);
