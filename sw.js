@@ -1,0 +1,1 @@
+self.addEventListener('fetch', event => { if(event.request.mode==='navigate') event.respondWith(fetch(event.request).catch(()=>new Response('Conecte-se à internet para abrir o Maré.',{headers:{'Content-Type':'text/plain;charset=utf-8'}}))); });

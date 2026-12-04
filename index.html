@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./invoice-actions.css" />
-</head>
+<link rel="manifest" href="/manifest.webmanifest"><script src="/mobile.js" defer></script></head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main id="app" class="shell hidden">
@@ -27,7 +27,7 @@
       <section id="overview-view" class="view">
         <div class="welcome-row"><div><div class="eyebrow">SEU DINHEIRO, EM EQUILÍBRIO</div><h2>Olá, <span>Leandresson</span> <span class="wave">✦</span></h2><p>Acompanhe suas finanças com clareza e tranquilidade.</p></div><button class="primary-btn" id="add-bill"><span>＋</span> Nova fatura</button></div>
         <div class="stats-grid">
-          <article class="stat-card glass balance-card"><div class="stat-heading"><span>Saldo disponível</span><span class="stat-icon">◈</span></div><div id="balance-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="trend-pill">↗ <span id="balance-trend">Conta + caixinhas + BTC</span></span><span>reserva em destaque ao lado</span></div><div class="card-glow"></div></article>
+          <article class="stat-card glass balance-card"><div class="stat-heading"><span>Saldo disponível</span><span class="stat-icon">◈</span></div><div id="balance-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="trend-pill">↗ <span id="balance-trend">Fora da reserva</span></span><span>reserva em destaque ao lado</span></div><div class="card-glow"></div></article>
           <article class="stat-card glass"><div class="stat-heading"><span>Em reserva</span><span class="stat-icon">◉</span></div><div id="reserve-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="dot-status teal"></span><span>Separado do saldo disponível</span></div></article>
           <article class="stat-card glass"><div class="stat-heading"><span>Receitas do mês</span><span class="stat-icon mint">↗</span></div><div id="income-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="dot-status green"></span><span id="income-caption">Salário e outras entradas</span></div></article>
           <article class="stat-card glass"><div class="stat-heading"><span>Faturas pendentes</span><span class="stat-icon amber">◷</span></div><div id="pending-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span id="pending-caption">0 contas a pagar</span><span class="mini-link" data-go="bills">Ver detalhes ↗</span></div></article>
