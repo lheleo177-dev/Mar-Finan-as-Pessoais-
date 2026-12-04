@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#061f23" />
+  <title>Maré — Finanças pessoais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main id="app" class="shell hidden">
+    <aside class="sidebar glass">
+      <a class="brand" href="#"><span class="brand-mark"><svg viewBox="0 0 40 40"><path d="M5 24c6-13 13-13 19 0s11 13 15 0"/><path d="M5 31c6-13 13-13 19 0s11 13 15 0"/></svg></span><span>maré<span class="brand-dot">.</span><small>FINANÇAS PESSOAIS</small></span></a>
+      <div class="side-label">MENU PRINCIPAL</div>
+      <nav class="nav"><button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Visão geral</button><button class="nav-item" data-view="bills"><span class="nav-icon">▤</span> Minhas faturas <span id="pending-badge" class="nav-badge">0</span></button><button class="nav-item" data-view="income"><span class="nav-icon">↗</span> Receitas</button></nav>
+      <div class="side-spacer"></div>
+      <div class="side-help"><div class="help-orb">✦</div><strong>Um passo de cada vez.</strong><p>Pequenas escolhas de hoje constroem sua tranquilidade amanhã.</p></div>
+      <button id="logout" class="logout"><span>↪</span> Sair da conta</button>
+    </aside>
+    <section class="main-area">
+      <header class="topbar"><div><div class="eyebrow" id="today-label">SEU RESUMO FINANCEIRO</div><h1 id="page-title">Visão geral</h1></div><div class="top-actions"><button id="month-picker" class="month-picker"><span>▦</span> <span id="month-label"></span><span class="chevron">⌄</span></button><div class="avatar">L</div></div></header>
+      <section id="overview-view" class="view">
+        <div class="welcome-row"><div><div class="eyebrow">SEU DINHEIRO, EM EQUILÍBRIO</div><h2>Olá, <span>Leandresson</span> <span class="wave">✦</span></h2><p>Acompanhe suas finanças com clareza e tranquilidade.</p></div><button class="primary-btn" id="add-bill"><span>＋</span> Nova fatura</button></div>
+        <div class="stats-grid">
+          <article class="stat-card glass balance-card"><div class="stat-heading"><span>Saldo disponível</span><span class="stat-icon">◈</span></div><div id="balance-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="trend-pill">↗ <span id="balance-trend">Neste mês</span></span><span>após faturas pagas</span></div><div class="card-glow"></div></article>
+          <article class="stat-card glass"><div class="stat-heading"><span>Receitas do mês</span><span class="stat-icon mint">↗</span></div><div id="income-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="dot-status green"></span><span id="income-caption">Salário e outras entradas</span></div></article>
+          <article class="stat-card glass"><div class="stat-heading"><span>Faturas pendentes</span><span class="stat-icon amber">◷</span></div><div id="pending-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span id="pending-caption">0 contas a pagar</span><span class="mini-link" data-go="bills">Ver detalhes ↗</span></div></article>
+          <article class="stat-card glass"><div class="stat-heading"><span>Já pago</span><span class="stat-icon mint">✓</span></div><div id="paid-value" class="stat-value">R$ 0,00</div><div class="stat-footer"><span class="dot-status teal"></span><span id="paid-caption">Faturas quitadas no mês</span></div></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel glass chart-panel"><div class="panel-head"><div><h3>Fluxo financeiro</h3><p>Entradas e saídas ao longo do mês</p></div><div class="legend"><span><i class="legend-dot income-dot"></i>Receitas</span><span><i class="legend-dot expense-dot"></i>Despesas</span></div></div><div class="chart-wrap"><div class="y-labels"><span>R$ 8 mil</span><span>R$ 6 mil</span><span>R$ 4 mil</span><span>R$ 2 mil</span><span>R$ 0</span></div><div class="chart" id="chart"><div class="chart-grid"><i></i><i></i><i></i><i></i><i></i></div><svg id="chart-svg" viewBox="0 0 700 230" preserveAspectRatio="none" aria-label="Gráfico de receitas e despesas"></svg><div class="x-labels"><span>01</span><span>05</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div></div></div></article>
+          <article class="panel glass due-panel"><div class="panel-head"><div><h3>Próximos vencimentos</h3><p>Não deixe nada passar</p></div><button class="icon-button" data-go="bills">↗</button></div><div id="due-list" class="due-list"></div><button class="text-button" data-go="bills">Ver todas as faturas <span>→</span></button></article>
+        </div>
+        <article class="panel glass recent-panel"><div class="panel-head"><div><h3>Movimentações recentes</h3><p>O que aconteceu com seu dinheiro</p></div><button class="text-button" data-go="bills">Ver histórico <span>→</span></button></div><div id="recent-list"></div></article>
+      </section>
+      <section id="bills-view" class="view hidden"><div class="page-intro"><div><h2>Suas faturas</h2><p>Organize seus pagamentos e acompanhe o que já foi quitado.</p></div><button class="primary-btn" id="add-bill-2">＋ Nova fatura</button></div><div class="filter-row"><button class="filter active" data-filter="all">Todas</button><button class="filter" data-filter="pending">Pendentes</button><button class="filter" data-filter="paid">Pagas</button><div class="filter-spacer"></div><span class="muted" id="bill-count"></span></div><article class="panel glass table-panel"><div class="bill-table-head"><span>DESCRIÇÃO</span><span>CATEGORIA</span><span>VENCIMENTO</span><span>VALOR</span><span>STATUS</span><span></span></div><div id="bill-table"></div></article></section>
+      <section id="income-view" class="view hidden"><div class="page-intro"><div><h2>Suas receitas</h2><p>Salário e outras entradas que compõem sua renda mensal.</p></div><button class="primary-btn" id="add-income">＋ Adicionar receita</button></div><div class="income-summary glass"><div class="income-art"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><span>↗</span></div><div><div class="eyebrow">TOTAL DE RECEITAS NO MÊS</div><div id="income-total-large" class="income-large">R$ 0,00</div><p>Atualize seus valores sempre que precisar.</p></div></div><article class="panel glass recent-panel"><div class="panel-head"><div><h3>Fontes de renda</h3><p>Salários e outras receitas cadastradas</p></div></div><div id="income-list"></div></article></section>
+      <footer class="footer"><span>© 2026 maré finanças</span><span>Seus dados ficam salvos neste dispositivo <i class="secure-dot"></i></span></footer>
+    </section>
+  </main>
+  <section id="login-screen" class="login-screen"><div class="login-card glass"><a class="brand login-brand"><span class="brand-mark"><svg viewBox="0 0 40 40"><path d="M5 24c6-13 13-13 19 0s11 13 15 0"/><path d="M5 31c6-13 13-13 19 0s11 13 15 0"/></svg></span><span>maré<span class="brand-dot">.</span><small>FINANÇAS PESSOAIS</small></span></a><div class="login-orb">◈</div><div class="eyebrow">BEM-VINDO DE VOLTA</div><h1>Suas finanças,<br/><span>em boas mãos.</span></h1><p>Entre com sua senha para acessar seu espaço financeiro.</p><form id="login-form"><label for="password">Sua senha</label><div class="password-wrap"><input id="password" type="password" placeholder="Digite sua senha" required autocomplete="current-password"/><button type="button" id="toggle-password" aria-label="Mostrar senha">◉</button></div><div id="login-error" class="error-message"></div><button class="primary-btn login-submit" type="submit">Acessar meu painel <span>→</span></button></form><div class="login-note"><span>⌑</span> Acesso protegido neste dispositivo</div></div><div class="login-caption">CONTROLE LEVE. ESCOLHAS CONSCIENTES.</div></section>
+  <div id="modal-root"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
